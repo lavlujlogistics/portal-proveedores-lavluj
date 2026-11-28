@@ -1,0 +1,25 @@
+# Despliegue en Render (https://render.com) — Web Service + disco persistente.
+# Alternativa equivalente: Railway (railway.json no incluido; basta el Dockerfile).
+services:
+  - type: web
+    name: portal-proveedores-lavluj
+    env: docker
+    plan: starter        # ~US$7/mes (instancia siempre encendida)
+    healthCheckPath: /
+    disk:
+      name: portal-data
+      mountPath: /app/data
+      sizeGB: 1          # ~US$0.25/GB/mes
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TEAM_NOTIFY_EMAIL
+        value: proveedores@lavlujlogistics.com
+      - key: MAIL_FROM
+        value: proveedores@lavlujlogistics.com
+      # SMTP (opcional): descomenta y llena en el panel de Render si se quiere
+      # que el portal envíe los correos solo, sin proceso externo.
+      # - key: SMTP_HOST
+      # - key: SMTP_PORT
+      # - key: SMTP_USER
+      # - key: SMTP_PASS
