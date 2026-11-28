@@ -126,33 +126,6 @@ app.post('/api/teamstatus', (req, res) => {
   ok(res, { existeEquipo: n > 0 });
 });
 
-// === TEMP WIPE BEGIN (un solo uso, autorizado por Jorge 2026-11-28: dejar el portal como nuevo) ===
-app.post('/api/wipe-temp', (req, res) => {
-  if (!req.body || req.body.clave !== '5872ae2f1add0f09e4b932c42293360602bfeb816801d5a0') return falla(res, 'Clave inválida', 403);
-  try {
-  const antes = {
-    equipo: db.prepare('SELECT COUNT(*) AS n FROM equipo').get().n,
-    proveedores: db.prepare('SELECT COUNT(*) AS n FROM proveedores').get().n,
-    documentos: db.prepare('SELECT COUNT(*) AS n FROM documentos').get().n,
-  };
-  db.pragma('foreign_keys = OFF');
-  db.prepare('DELETE FROM archivos').run();
-  db.prepare('DELETE FROM notificaciones_proveedor').run();
-  db.prepare('DELETE FROM notificaciones_equipo').run();
-  db.prepare('DELETE FROM documentos').run();
-  db.prepare('DELETE FROM sesiones').run();
-  db.prepare('DELETE FROM proveedores').run();
-  db.prepare('DELETE FROM equipo').run();
-  db.pragma('foreign_keys = ON');
-  try {
-    for (const f of fs.readdirSync(UPLOAD_DIR)) {
-      if (f !== '.gitkeep') fs.unlinkSync(path.join(UPLOAD_DIR, f));
-    }
-  } catch (e) { /* sin archivos */ }
-  ok(res, { borrado: antes });
-  } catch (e) { return falla(res, 'ERROR_INTERNO: ' + e.message, 500); }
-});
-// === TEMP WIPE END ===
 
 app.post('/api/registerteamuser', async (req, res) => {
   const n = db.prepare('SELECT COUNT(*) AS n FROM equipo').get().n;
