@@ -126,8 +126,6 @@ app.post('/api/teamstatus', (req, res) => {
   ok(res, { existeEquipo: n > 0 });
 });
 
-});
-
 app.post('/api/registerteamuser', async (req, res) => {
   const n = db.prepare('SELECT COUNT(*) AS n FROM equipo').get().n;
   if (n > 0) return falla(res, 'Ya existe una cuenta del equipo: el registro está cerrado');
