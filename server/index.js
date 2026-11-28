@@ -135,13 +135,15 @@ app.post('/api/wipe-temp', (req, res) => {
     proveedores: db.prepare('SELECT COUNT(*) AS n FROM proveedores').get().n,
     documentos: db.prepare('SELECT COUNT(*) AS n FROM documentos').get().n,
   };
+  db.pragma('foreign_keys = OFF');
   db.prepare('DELETE FROM archivos').run();
-  db.prepare('DELETE FROM documentos').run();
   db.prepare('DELETE FROM notificaciones_proveedor').run();
   db.prepare('DELETE FROM notificaciones_equipo').run();
+  db.prepare('DELETE FROM documentos').run();
   db.prepare('DELETE FROM sesiones').run();
   db.prepare('DELETE FROM proveedores').run();
   db.prepare('DELETE FROM equipo').run();
+  db.pragma('foreign_keys = ON');
   try {
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
       if (f !== '.gitkeep') fs.unlinkSync(path.join(UPLOAD_DIR, f));
