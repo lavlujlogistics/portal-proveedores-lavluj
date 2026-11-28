@@ -26,22 +26,23 @@
     <div id="panel-proveedor">
       <form id="form-login-prov" class="form">
         <h2>Iniciar sesión</h2>
-        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
+        <label>Correo <span class="req" aria-hidden="true">*</span> <input type="email" name="email" required autocomplete="email"></label>
+        <label>Contraseña <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required autocomplete="current-password"></label>
         <button class="btn primario" type="submit">Entrar</button>
         <p class="error" hidden></p>
       </form>
       <details class="registro">
         <summary>¿Primera vez? Crea tu cuenta de proveedor</summary>
         <form id="form-registro-prov" class="form">
-          <label>Razón social <input name="razonSocial" required maxlength="160"></label>
-          <label>RFC <input name="rfc" required minlength="9" maxlength="13" style="text-transform:uppercase"></label>
-          <label>Correo <input type="email" name="email" required></label>
-          <label>Contraseña (mín. 6) <input type="password" name="password" required minlength="6"></label>
+          <label>Razón social <span class="req" aria-hidden="true">*</span> <input name="razonSocial" required maxlength="160"></label>
+          <label>RFC <span class="req" aria-hidden="true">*</span> <input name="rfc" required minlength="9" maxlength="13" style="text-transform:uppercase"></label>
+          <label>Correo <span class="req" aria-hidden="true">*</span> <input type="email" name="email" required></label>
+          <label>Contraseña (mín. 6) <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required minlength="6"></label>
           <label>Contacto <input name="contacto" maxlength="120"></label>
           <label>Teléfono <input name="telefono" maxlength="30"></label>
           <label>Banco <input name="banco" maxlength="80"></label>
           <label>CLABE (18 dígitos) <input name="clabe" maxlength="18" inputmode="numeric"></label>
+          <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
           <button class="btn primario" type="submit">Crear cuenta</button>
           <p class="error" hidden></p>
         </form>
@@ -52,17 +53,18 @@
     <div id="panel-equipo" hidden>
       <form id="form-login-equipo" class="form">
         <h2>Equipo Lavluj</h2>
-        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
+        <label>Correo <span class="req" aria-hidden="true">*</span> <input type="email" name="email" required autocomplete="email"></label>
+        <label>Contraseña <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required autocomplete="current-password"></label>
         <button class="btn primario" type="submit">Entrar</button>
         <p class="error" hidden></p>
       </form>
       <form id="form-registro-equipo" class="form" hidden>
         <h2>Crear la primera cuenta del equipo</h2>
         <p class="desc">Solo se puede crear una vez; después el registro se cierra.</p>
-        <label>Nombre <input name="nombre" maxlength="120"></label>
-        <label>Correo <input type="email" name="email" required></label>
-        <label>Contraseña (mín. 6) <input type="password" name="password" required minlength="6"></label>
+        <label>Nombre <span class="req" aria-hidden="true">*</span> <input name="nombre" required maxlength="120"></label>
+        <label>Correo <span class="req" aria-hidden="true">*</span> <input type="email" name="email" required></label>
+        <label>Contraseña (mín. 6) <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required minlength="6"></label>
+        <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
         <button class="btn primario" type="submit">Crear cuenta del equipo</button>
         <p class="error" hidden></p>
       </form>
@@ -101,7 +103,7 @@
 
     <div id="prov-subir" class="vista-main" hidden>
       <form id="form-subir" class="form ancho">
-        <label>Tipo de documento
+        <label>Tipo de documento <span class="req" aria-hidden="true">*</span>
           <select name="tipo" required>
             <option value="factura">Factura</option>
             <option value="carta_porte">Carta porte</option>
@@ -110,8 +112,8 @@
           </select>
         </label>
         <div class="fila">
-          <label>Fecha <input type="date" name="fecha" required></label>
-          <label>Monto <input type="number" name="monto" step="0.01" min="0.01" required></label>
+          <label>Fecha <span class="req" aria-hidden="true">*</span> <input type="date" name="fecha" required></label>
+          <label>Monto <span class="req" aria-hidden="true">*</span> <input type="number" name="monto" step="0.01" min="0.01" required></label>
           <label>Moneda
             <select name="moneda"><option>MXN</option><option>USD</option></select>
           </label>
@@ -123,11 +125,12 @@
         <label>Referencia (embarque, orden…) <input name="referencia" maxlength="120"></label>
         <label>Notas <textarea name="notas" maxlength="500" rows="2"></textarea></label>
         <fieldset>
-          <legend>Archivos (1 a 6): el PDF, el XML y los respaldos firmados de entrega</legend>
+          <legend>Archivos (1 a 6) <span class="req" aria-hidden="true">*</span>: el PDF, el XML y los respaldos firmados de entrega</legend>
           <div id="archivos-lista"></div>
           <button type="button" class="btn chico" id="btn-agregar-archivo">+ Agregar archivo</button>
           <p class="ayuda">El XML se lee automáticamente: llena folio, UUID, monto, moneda y fecha, y se compara contra lo capturado. Un UUID ya subido antes se bloquea.</p>
         </fieldset>
+        <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
         <button class="btn primario" type="submit">Subir documento</button>
         <p class="error" hidden></p>
         <p class="exito" hidden></p>
