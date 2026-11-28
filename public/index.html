@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal de Proveedores — Lavluj Logistics</title>
+<link rel="icon" href="/lavluj-logo.jpg">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ======== Pantalla de acceso / registro (logo oficial visible) ======== -->
+<section id="vista-acceso">
+  <div class="acceso-card">
+    <img class="logo-acceso" src="/lavluj-logo.jpg" alt="Lavluj Logistics">
+    <h1>Portal de Proveedores</h1>
+    <p class="sub">LAVLUJ LOGISTICS — SINCE 2013</p>
+    <p class="desc">Sube tus facturas, cartas porte, notas de crédito y complementos de pago con sus respaldos. El equipo Lavluj los coteja y te avisa aquí y por correo.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab activa" data-tab="proveedor">Soy proveedor</button>
+      <button type="button" class="tab" data-tab="equipo">Equipo Lavluj</button>
+    </div>
+
+    <!-- Proveedor -->
+    <div id="panel-proveedor">
+      <form id="form-login-prov" class="form">
+        <h2>Iniciar sesión</h2>
+        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
+        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn primario" type="submit">Entrar</button>
+        <p class="error" hidden></p>
+      </form>
+      <details class="registro">
+        <summary>¿Primera vez? Crea tu cuenta de proveedor</summary>
+        <form id="form-registro-prov" class="form">
+          <label>Razón social <input name="razonSocial" required maxlength="160"></label>
+          <label>RFC <input name="rfc" required minlength="9" maxlength="13" style="text-transform:uppercase"></label>
+          <label>Correo <input type="email" name="email" required></label>
+          <label>Contraseña (mín. 6) <input type="password" name="password" required minlength="6"></label>
+          <label>Contacto <input name="contacto" maxlength="120"></label>
+          <label>Teléfono <input name="telefono" maxlength="30"></label>
+          <label>Banco <input name="banco" maxlength="80"></label>
+          <label>CLABE (18 dígitos) <input name="clabe" maxlength="18" inputmode="numeric"></label>
+          <button class="btn primario" type="submit">Crear cuenta</button>
+          <p class="error" hidden></p>
+        </form>
+      </details>
+    </div>
+
+    <!-- Equipo Lavluj -->
+    <div id="panel-equipo" hidden>
+      <form id="form-login-equipo" class="form">
+        <h2>Equipo Lavluj</h2>
+        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
+        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn primario" type="submit">Entrar</button>
+        <p class="error" hidden></p>
+      </form>
+      <form id="form-registro-equipo" class="form" hidden>
+        <h2>Crear la primera cuenta del equipo</h2>
+        <p class="desc">Solo se puede crear una vez; después el registro se cierra.</p>
+        <label>Nombre <input name="nombre" maxlength="120"></label>
+        <label>Correo <input type="email" name="email" required></label>
+        <label>Contraseña (mín. 6) <input type="password" name="password" required minlength="6"></label>
+        <button class="btn primario" type="submit">Crear cuenta del equipo</button>
+        <p class="error" hidden></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ======== Portal (encabezado con logo oficial) ======== -->
+<section id="vista-portal" hidden>
+  <header class="encabezado">
+    <img class="logo-encabezado" src="/lavluj-logo.jpg" alt="Lavluj Logistics">
+    <div class="encabezado-titulos">
+      <strong>Portal de Proveedores</strong>
+      <span>LAVLUJ LOGISTICS</span>
+    </div>
+    <div class="encabezado-usuario">
+      <span id="usuario-nombre"></span>
+      <span id="usuario-rol" class="badge"></span>
+      <button id="btn-salir" class="btn chico">Salir</button>
+    </div>
+  </header>
+
+  <!-- Panel proveedor -->
+  <main id="panel-prov-main" hidden>
+    <nav class="tabs-main">
+      <button class="tab-main activa" data-vista="prov-documentos">Mis documentos</button>
+      <button class="tab-main" data-vista="prov-subir">Subir documento</button>
+      <button class="tab-main" data-vista="prov-avisos">Avisos <span id="badge-avisos" class="badge rojo" hidden>0</span></button>
+      <button class="tab-main" data-vista="prov-perfil">Mi perfil</button>
+    </nav>
+
+    <div id="prov-documentos" class="vista-main">
+      <div class="tabla-wrap"><table id="tabla-mis-documentos"></table></div>
+      <p class="vacio" hidden>Sin documentos todavía.</p>
+    </div>
+
+    <div id="prov-subir" class="vista-main" hidden>
+      <form id="form-subir" class="form ancho">
+        <label>Tipo de documento
+          <select name="tipo" required>
+            <option value="factura">Factura</option>
+            <option value="carta_porte">Carta porte</option>
+            <option value="nota_credito">Nota de crédito</option>
+            <option value="complemento_pago">Complemento de pago</option>
+          </select>
+        </label>
+        <div class="fila">
+          <label>Fecha <input type="date" name="fecha" required></label>
+          <label>Monto <input type="number" name="monto" step="0.01" min="0.01" required></label>
+          <label>Moneda
+            <select name="moneda"><option>MXN</option><option>USD</option></select>
+          </label>
+        </div>
+        <div class="fila">
+          <label>Folio <input name="folio" maxlength="40"></label>
+          <label>UUID <input name="uuid" maxlength="36" style="text-transform:uppercase"></label>
+        </div>
+        <label>Referencia (embarque, orden…) <input name="referencia" maxlength="120"></label>
+        <label>Notas <textarea name="notas" maxlength="500" rows="2"></textarea></label>
+        <fieldset>
+          <legend>Archivos (1 a 6): el PDF, el XML y los respaldos firmados de entrega</legend>
+          <div id="archivos-lista"></div>
+          <button type="button" class="btn chico" id="btn-agregar-archivo">+ Agregar archivo</button>
+          <p class="ayuda">El XML se lee automáticamente: llena folio, UUID, monto, moneda y fecha, y se compara contra lo capturado. Un UUID ya subido antes se bloquea.</p>
+        </fieldset>
+        <button class="btn primario" type="submit">Subir documento</button>
+        <p class="error" hidden></p>
+        <p class="exito" hidden></p>
+      </form>
+    </div>
+
+    <div id="prov-avisos" class="vista-main" hidden>
+      <button class="btn chico" id="btn-marcar-leidos">Marcar todos como leídos</button>
+      <ul id="lista-avisos" class="avisos"></ul>
+      <p class="vacio" hidden>Sin avisos.</p>
+    </div>
+
+    <div id="prov-perfil" class="vista-main" hidden>
+      <dl id="perfil-datos" class="datos"></dl>
+      <form id="form-perfil" class="form ancho">
+        <h3>Datos de contacto y pago</h3>
+        <label>Contacto <input name="contacto" maxlength="120"></label>
+        <label>Teléfono <input name="telefono" maxlength="30"></label>
+        <label>Banco <input name="banco" maxlength="80"></label>
+        <label>CLABE <input name="clabe" maxlength="18" inputmode="numeric"></label>
+        <button class="btn primario" type="submit">Guardar</button>
+        <p class="exito" hidden>Guardado.</p>
+        <p class="error" hidden></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- Panel equipo Lavluj -->
+  <main id="panel-equipo-main" hidden>
+    <nav class="tabs-main">
+      <button class="tab-main activa" data-vista="eq-cotejo">Bandeja de cotejo</button>
+      <button class="tab-main" data-vista="eq-proveedores">Proveedores</button>
+      <button class="tab-main" data-vista="eq-avisos">Avisos de subidas <span id="badge-avisos-eq" class="badge rojo" hidden>0</span></button>
+    </nav>
+
+    <div id="eq-cotejo" class="vista-main">
+      <label class="filtro">Filtrar por estatus
+        <select id="filtro-estatus">
+          <option value="">Todos</option>
+          <option value="en_proceso">En proceso</option>
+          <option value="en_cotejo">En cotejo</option>
+          <option value="aceptada">Aceptada</option>
+          <option value="rechazada">Rechazada</option>
+          <option value="programada">Pago programado</option>
+          <option value="pagada">Pagada</option>
+        </select>
+      </label>
+      <div class="tabla-wrap"><table id="tabla-cotejo"></table></div>
+      <p class="vacio" hidden>Sin documentos.</p>
+      <div id="detalle-doc" hidden></div>
+    </div>
+
+    <div id="eq-proveedores" class="vista-main" hidden>
+      <div class="tabla-wrap"><table id="tabla-proveedores"></table></div>
+      <p class="vacio" hidden>Sin proveedores registrados.</p>
+    </div>
+
+    <div id="eq-avisos" class="vista-main" hidden>
+      <button class="btn chico" id="btn-marcar-leidos-eq">Marcar todos como leídos</button>
+      <ul id="lista-avisos-eq" class="avisos"></ul>
+      <p class="vacio" hidden>Sin avisos.</p>
+    </div>
+  </main>
+</section>
+
+<script src="/app.js"></script>
+</body>
+</html>
