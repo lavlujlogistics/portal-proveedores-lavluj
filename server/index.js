@@ -126,6 +126,14 @@ app.post('/api/teamstatus', (req, res) => {
   ok(res, { existeEquipo: n > 0 });
 });
 
+// TEMPORAL (una sola vez, autorizado por Jorge 2026-11-28): reinicio de la cuenta del equipo
+app.post('/api/reset-equipo-temp', (req, res) => {
+  if (!req.body || req.body.clave !== '4ab7c891959117434d1d19f1109cbf9dfbe26f3a2fa07881') return falla(res, 'Clave inválida', 403);
+  const info = db.prepare('DELETE FROM equipo').run();
+  db.prepare("DELETE FROM sesiones WHERE rol = 'equipo'").run();
+  ok(res, { borradas: info.changes });
+});
+
 app.post('/api/registerteamuser', async (req, res) => {
   const n = db.prepare('SELECT COUNT(*) AS n FROM equipo').get().n;
   if (n > 0) return falla(res, 'Ya existe una cuenta del equipo: el registro está cerrado');
