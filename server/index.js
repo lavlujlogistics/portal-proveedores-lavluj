@@ -129,6 +129,7 @@ app.post('/api/teamstatus', (req, res) => {
 // === TEMP WIPE BEGIN (un solo uso, autorizado por Jorge 2026-11-28: dejar el portal como nuevo) ===
 app.post('/api/wipe-temp', (req, res) => {
   if (!req.body || req.body.clave !== '5872ae2f1add0f09e4b932c42293360602bfeb816801d5a0') return falla(res, 'Clave inválida', 403);
+  try {
   const antes = {
     equipo: db.prepare('SELECT COUNT(*) AS n FROM equipo').get().n,
     proveedores: db.prepare('SELECT COUNT(*) AS n FROM proveedores').get().n,
@@ -147,6 +148,7 @@ app.post('/api/wipe-temp', (req, res) => {
     }
   } catch (e) { /* sin archivos */ }
   ok(res, { borrado: antes });
+  } catch (e) { return falla(res, 'ERROR_INTERNO: ' + e.message, 500); }
 });
 // === TEMP WIPE END ===
 
