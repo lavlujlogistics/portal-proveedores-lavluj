@@ -115,6 +115,7 @@ $$('.tab-main').forEach((t) => t.addEventListener('click', () => {
   $$('.tab-main', main).forEach((x) => x.classList.remove('activa'));
   t.classList.add('activa');
   $$('.vista-main', main).forEach((v) => { v.hidden = v.id !== t.dataset.vista; });
+  if (t.dataset.vista === 'eq-relacion') cargarRelacion();
 }));
 
 // ---------- proveedor ----------
@@ -338,6 +339,67 @@ async function cargarProveedores() {
     d.proveedores.map((p) => `<tr><td>${p.id}</td><td>${p.razonSocial}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.contacto || '—'}</td><td>${p.telefono || '—'}</td><td>${p.banco || '—'}</td><td>${p.clabe || '—'}</td><td><button class="btn chico" onclick="cambiarCorreo(${p.id}, '${p.email}')">Cambiar correo</button></td></tr>`).join('');
   $('#eq-proveedores .vacio').hidden = d.proveedores.length > 0;
 }
+
+// ---------- relación y vencimientos (equipo) ----------
+function diasPara(fechaPago) {
+  if (!fechaPago) return null;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const f = new Date(`${fechaPago}T00:00:00`);
+  return Math.round((f - hoy) / 86400000);
+}
+
+function filaRelacion(d, conDias) {
+  const dias = diasPara(d.fechaPago);
+  const diasTxt = conDias && dias !== null
+    ? (dias < 0 ? `<strong style="color:#b00020">vencida hace ${-dias} d</strong>`
+      : dias === 0 ? '<strong style="color:#b00020">vence HOY</strong>'
+      : `en ${dias} d`) : '';
+  return `<tr><td>${d.id}</td><td>${d.proveedor}<br><small>${d.rfc}</small></td>` +
+    `<td>${ETIQUETA_TIPO[d.tipo] || d.tipo}<br><small>Folio: ${d.folio || '—'} · ${d.fecha}</small></td>` +
+    `<td>${dinero(d.monto, d.moneda)}${d.numAlertas ? `<br><small>⚠ ${d.numAlertas} alerta(s)</small>` : ''}</td>` +
+    `<td><span class="estatus ${d.estatus}">${ETIQUETA_ESTATUS[d.estatus] || d.estatus}</span></td>` +
+    `<td>${d.fechaPago || '—'}${diasTxt ? `<br>${diasTxt}` : ''}${d.fechaPagado ? `<br><small>Pagado: ${d.fechaPagado}</small>` : ''}</td>` +
+    `<td><small>${(d.creadoEn || '').slice(0, 10)}</small></td></tr>`;
+}
+
+async function cargarRelacion() {
+  const d = await api('relacion');
+  const docs = d.documentos || [];
+  window._relacion = docs;
+  const porEstatus = {};
+  for (const x of docs) {
+    if (!porEstatus[x.estatus]) porEstatus[x.estatus] = { n: 0, mxn: 0, usd: 0 };
+    porEstatus[x.estatus].n += 1;
+    if (x.moneda === 'USD') porEstatus[x.estatus].usd += Number(x.monto) || 0;
+    else porEstatus[x.estatus].mxn += Number(x.monto) || 0;
+  }
+  $('#relacion-resumen').innerHTML = Object.entries(porEstatus).map(([e, t]) =>
+    `<span class="estatus ${e}">${ETIQUETA_ESTATUS[e] || e}: ${t.n} · ${dinero(t.mxn, 'MXN')}${t.usd ? ` + ${dinero(t.usd, 'USD')}` : ''}</span>`
+  ).join(' ') || 'Sin documentos.';
+  const cab = `<tr><th>#</th><th>Proveedor</th><th>Documento</th><th>Monto</th><th>Estatus</th><th>Fecha de pago</th><th>Subido</th></tr>`;
+  const porVencer = docs.filter((x) => x.fechaPago && x.estatus !== 'pagada' && x.estatus !== 'rechazada' && diasPara(x.fechaPago) <= 7)
+    .sort((a, b) => a.fechaPago.localeCompare(b.fechaPago));
+  $('#tabla-por-vencer').innerHTML = cab + porVencer.map((x) => filaRelacion(x, true)).join('');
+  $('#sin-por-vencer').hidden = porVencer.length > 0;
+  const ordenados = [...docs].sort((a, b) => (a.fechaPago || '9999').localeCompare(b.fechaPago || '9999') || b.id - a.id);
+  $('#tabla-relacion').innerHTML = cab + ordenados.map((x) => filaRelacion(x, false)).join('');
+  $('#eq-relacion .vacio:last-of-type').hidden = docs.length > 0;
+}
+
+$('#btn-exportar-csv').addEventListener('click', () => {
+  const docs = window._relacion || [];
+  const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+  const filas = [['ID', 'Proveedor', 'RFC', 'Tipo', 'Folio', 'UUID', 'Fecha', 'Monto', 'Moneda', 'Estatus', 'Fecha de pago', 'Fecha pagado', 'Alertas', 'Subido'].join(',')];
+  for (const d of docs) {
+    filas.push([d.id, d.proveedor, d.rfc, d.tipo, d.folio, d.uuid, d.fecha, d.monto, d.moneda, d.estatus, d.fechaPago || '', d.fechaPagado || '', d.numAlertas, d.creadoEn].map(esc).join(','));
+  }
+  const blob = new Blob(['\ufeff' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'relacion-portal-lavluj.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
 
 async function cargarAvisosEquipo() {
   const d = await api('listteamnotifications');
