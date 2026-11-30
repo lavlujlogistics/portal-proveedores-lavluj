@@ -328,6 +328,23 @@ app.post('/api/listproviders', requiereSesion('equipo'), (req, res) => {
   ok(res, { proveedores: rows.map(proveedorPublico) });
 });
 
+// El equipo Lavluj puede corregir el correo de acceso de un proveedor
+// (el proveedor no puede cambiarlo él mismo: el correo es su usuario).
+app.post('/api/updateprovideremail', requiereSesion('equipo'), (req, res) => {
+  const { proveedorId, email } = req.body || {};
+  const nuevo = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) return falla(res, 'El correo nuevo no es válido');
+  const p = db.prepare('SELECT * FROM proveedores WHERE id = ?').get(proveedorId || -1);
+  if (!p) return falla(res, 'Proveedor no encontrado', 404);
+  if (nuevo === String(p.email).toLowerCase()) return falla(res, 'Ese ya es el correo actual del proveedor');
+  const usadoProv = db.prepare('SELECT id FROM proveedores WHERE LOWER(email) = ? AND id <> ?').get(nuevo, p.id);
+  const usadoEq = db.prepare('SELECT id FROM equipo WHERE LOWER(email) = ?').get(nuevo);
+  if (usadoProv || usadoEq) return falla(res, 'Ese correo ya está registrado en otra cuenta');
+  db.prepare('UPDATE proveedores SET email = ? WHERE id = ?').run(nuevo, p.id);
+  const actualizado = db.prepare('SELECT * FROM proveedores WHERE id = ?').get(p.id);
+  ok(res, { proveedor: proveedorPublico(actualizado), anterior: p.email });
+});
+
 app.post('/api/reviewdocument', requiereSesion('equipo'), (req, res) => {
   const { id, accion, montoCotejado = null, comentario = '' } = req.body || {};
   const doc = db.prepare('SELECT * FROM documentos WHERE id = ?').get(id || -1);
