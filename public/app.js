@@ -118,33 +118,65 @@ $$('.tab-main').forEach((t) => t.addEventListener('click', () => {
 }));
 
 // ---------- proveedor ----------
-function filaDocumento(d, conProveedor = false) {
+function filaDocumento(d, conProveedor = false, esMio = false) {
   const alertas = (d.alertas && d.alertas.length)
     ? `<div class="alerta">⚠ ${d.alertas.join('<br>⚠ ')}</div>` : '';
   const archivos = (d.archivos || []).map((a) =>
     `<a href="/api/files/${a.id}?token=${state.token}" target="_blank" rel="noopener">${a.nombre}</a>`).join('<br>');
+  const notaCp = (d.xmlDatos && d.xmlDatos.conCartaPorte && d.tipo === 'factura')
+    ? '<br><small>con complemento de Carta Porte</small>' : '';
   return `<tr>
     <td>${d.id}</td>
     ${conProveedor ? `<td>${d.proveedor ? `${d.proveedor.razonSocial}<br><small>${d.proveedor.rfc}</small>` : ''}</td>` : ''}
-    <td>${ETIQUETA_TIPO[d.tipo] || d.tipo}<br><small>Folio: ${d.folio || '—'}<br>${d.fecha}</small></td>
+    <td>${ETIQUETA_TIPO[d.tipo] || d.tipo}${notaCp}<br><small>Folio: ${d.folio || '—'}<br>${d.fecha}</small></td>
     <td>${dinero(d.monto, d.moneda)}${d.montoCotejado != null ? `<br><small>Cotejado: ${dinero(d.montoCotejado, d.moneda)}</small>` : ''}<br><small>UUID: ${d.uuid || '—'}</small>${alertas}</td>
     <td><span class="estatus ${d.estatus}">${ETIQUETA_ESTATUS[d.estatus] || d.estatus}</span>
       ${d.fechaPago ? `<br><small>Pago: ${d.fechaPago}</small>` : ''}
       ${d.fechaPagado ? `<br><small>Pagado: ${d.fechaPagado}</small>` : ''}
       ${d.comentarioEquipo ? `<br><small>${d.comentarioEquipo}</small>` : ''}</td>
     <td>${archivos || '—'}</td>
+    ${esMio ? `<td>${d.estatus === 'en_proceso' ? `<button class="btn chico" onclick="corregirDoc(${d.id})">Corregir datos</button>` : ''}</td>` : ''}
   </tr>`;
 }
 
 async function cargarMisDocumentos() {
   const d = await api('listmydocuments');
   const tabla = $('#tabla-mis-documentos');
-  tabla.innerHTML = `<tr><th>#</th><th>Documento</th><th>Monto</th><th>Estatus</th><th>Archivos</th></tr>` +
-    d.documentos.map((x) => filaDocumento(x)).join('');
+  tabla.innerHTML = `<tr><th>#</th><th>Documento</th><th>Monto</th><th>Estatus</th><th>Archivos</th><th></th></tr>` +
+    d.documentos.map((x) => filaDocumento(x, false, true)).join('');
   $('#prov-documentos .vacio').hidden = d.documentos.length > 0;
   const badge = $('#badge-avisos');
   badge.hidden = !d.avisosNoLeidos; badge.textContent = d.avisosNoLeidos || '';
+  window._misDocs = d.documentos;
 }
+
+// Corregir los datos capturados de un documento propio (en proceso) y
+// re-validar contra su XML.
+window.corregirDoc = (id) => {
+  const d = (window._misDocs || []).find((x) => x.id === id);
+  if (!d) return;
+  const f = $('#form-editar');
+  f.id.value = d.id; f.tipo.value = d.tipo; f.folio.value = d.folio || '';
+  f.fecha.value = d.fecha; f.monto.value = d.monto; f.moneda.value = d.moneda;
+  f.referencia.value = d.referencia || ''; f.notas.value = d.notas || '';
+  mostrarError(f, '');
+  $('#editar-doc').hidden = false;
+  $('#editar-doc').scrollIntoView({ behavior: 'smooth' });
+};
+$('#btn-cancelar-editar').addEventListener('click', () => { $('#editar-doc').hidden = true; });
+$('#form-editar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  try {
+    const datos = formData(form);
+    datos.id = Number(datos.id); datos.monto = Number(datos.monto);
+    const d = await api('editdocument', datos);
+    $('#editar-doc').hidden = true;
+    await cargarMisDocumentos();
+    const quedan = (d.documento.alertas || []).length;
+    alert(quedan ? `Datos corregidos. Aún quedan ${quedan} diferencia(s) contra el XML; revísalas en la lista.` : 'Datos corregidos y re-validados: ya no hay diferencias contra el XML.');
+  } catch (err) { mostrarError(form, err.message); }
+});
 
 const CLASES_ARCHIVO = [
   ['documento', 'Documento (PDF)'], ['xml', 'XML (CFDI)'], ['respaldo_entrega', 'Respaldo de entrega'],
@@ -246,7 +278,7 @@ window.verDetalle = (id) => {
   const d = (window._docs || []).find((x) => x.id === id);
   if (!d) return;
   const cont = $('#detalle-doc');
-  const xml = d.xmlDatos ? `<p><strong>Datos del XML:</strong> folio ${d.xmlDatos.folio || '—'} · UUID ${d.xmlDatos.uuid || '—'} · ${dinero(d.xmlDatos.monto, d.xmlDatos.moneda)} · ${d.xmlDatos.fecha} · RFC emisor ${d.xmlDatos.rfcEmisor || '—'}</p>` : '';
+  const xml = d.xmlDatos ? `<p><strong>Datos del XML:</strong> folio ${d.xmlDatos.folio || '—'} · UUID ${d.xmlDatos.uuid || '—'} · ${dinero(d.xmlDatos.monto, d.xmlDatos.moneda)} · ${d.xmlDatos.fecha} · RFC emisor ${d.xmlDatos.rfcEmisor || '—'}${d.xmlDatos.conCartaPorte ? ' · trae complemento de Carta Porte' : ''}</p>` : '';
   const alertas = (d.alertas || []).length ? `<p class="alerta">⚠ ${d.alertas.join('<br>⚠ ')}</p>` : '<p>Sin diferencias contra lo capturado.</p>';
   cont.innerHTML = `<h3>Documento ${d.id} — ${ETIQUETA_TIPO[d.tipo]} folio ${d.folio || 's/f'} (${d.proveedor ? d.proveedor.razonSocial : ''})</h3>
     ${xml}${alertas}
