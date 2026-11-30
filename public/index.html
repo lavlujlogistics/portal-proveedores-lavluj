@@ -108,6 +108,34 @@
     <div id="prov-documentos" class="vista-main">
       <div class="tabla-wrap"><table id="tabla-mis-documentos"></table></div>
       <p class="vacio" hidden>Sin documentos todavía.</p>
+      <div id="editar-doc" hidden>
+        <form id="form-editar" class="form ancho">
+          <h3>Corregir datos del documento</h3>
+          <p class="ayuda">Corrige lo capturado y guarda: el sistema vuelve a comparar contra el XML automáticamente.</p>
+          <input type="hidden" name="id">
+          <label>Tipo de documento <span class="req" aria-hidden="true">*</span>
+            <select name="tipo" required>
+              <option value="factura">Factura</option>
+              <option value="carta_porte">Carta porte</option>
+              <option value="nota_credito">Nota de crédito</option>
+              <option value="complemento_pago">Complemento de pago</option>
+            </select>
+          </label>
+          <div class="fila">
+            <label>Fecha <span class="req" aria-hidden="true">*</span> <input type="date" name="fecha" required></label>
+            <label>Monto <span class="req" aria-hidden="true">*</span> <input type="number" name="monto" step="0.01" min="0.01" required></label>
+            <label>Moneda
+              <select name="moneda"><option>MXN</option><option>USD</option></select>
+            </label>
+          </div>
+          <label>Folio <input name="folio" maxlength="40"></label>
+          <label>Referencia (embarque, orden…) <input name="referencia" maxlength="120"></label>
+          <label>Notas <textarea name="notas" maxlength="500" rows="2"></textarea></label>
+          <button class="btn primario" type="submit">Guardar y re-validar</button>
+          <button class="btn" type="button" id="btn-cancelar-editar">Cancelar</button>
+          <p class="error" hidden></p>
+        </form>
+      </div>
     </div>
 
     <div id="prov-subir" class="vista-main" hidden>
@@ -138,6 +166,7 @@
           <div id="archivos-lista"></div>
           <button type="button" class="btn chico" id="btn-agregar-archivo">+ Agregar archivo</button>
           <p class="ayuda">El XML se lee automáticamente: llena folio, UUID, monto, moneda y fecha, y se compara contra lo capturado. Un UUID ya subido antes se bloquea.</p>
+          <p class="ayuda">¿Tu factura trae complemento de Carta Porte? Se clasifica como <strong>Factura</strong>: el complemento no cambia el tipo. Solo es «Carta porte» el CFDI de traslado (tipo T) sin monto de factura. Si algo quedó mal capturado, corrígelo desde «Mis documentos → Corregir datos» y se vuelve a validar.</p>
         </fieldset>
         <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
         <button class="btn primario" type="submit">Subir documento</button>
