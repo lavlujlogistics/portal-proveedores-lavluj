@@ -462,6 +462,44 @@ app.post('/api/markteamnotificationsread', requiereSesion('equipo'), (req, res) 
   ok(res, {});
 });
 
+// Relación general de documentos para el equipo: simplifica la revisión y
+// el control de vencimientos (fecha de pago programada).
+app.post('/api/relacion', requiereSesion('equipo'), (req, res) => {
+  const rows = db.prepare(
+    `SELECT d.*, p.razon_social, p.rfc FROM documentos d
+     JOIN proveedores p ON p.id = d.proveedor_id ORDER BY d.id DESC`
+  ).all();
+  ok(res, {
+    documentos: rows.map((d) => ({
+      id: d.id, proveedor: d.razon_social, rfc: d.rfc, tipo: d.tipo, folio: d.folio,
+      uuid: d.uuid, fecha: d.fecha, monto: d.monto, moneda: d.moneda, estatus: d.estatus,
+      fechaPago: d.fecha_pago, fechaPagado: d.fecha_pagado,
+      numAlertas: JSON.parse(d.alertas || '[]').length, creadoEn: d.creado_en,
+    })),
+  });
+});
+
+// Lista de avisos por correo pendientes (la usa el relevo externo que envía
+// los correos vía Muse Mail cuando no hay SMTP). Requiere la clave RELAY_KEY.
+app.post('/api/pendingemailnotifications', (req, res) => {
+  const { key } = req.body || {};
+  if (!process.env.RELAY_KEY || key !== process.env.RELAY_KEY) {
+    return falla(res, 'Clave inválida', 403);
+  }
+  const equipo = db.prepare(
+    `SELECT id, mensaje, creado_en FROM notificaciones_equipo WHERE email_estado = 'pendiente' ORDER BY id LIMIT 50`
+  ).all();
+  const proveedores = db.prepare(
+    `SELECT n.id, n.mensaje, n.tipo, n.creado_en, p.email FROM notificaciones_proveedor n
+     JOIN proveedores p ON p.id = n.proveedor_id WHERE n.email_estado = 'pendiente' ORDER BY n.id LIMIT 50`
+  ).all();
+  ok(res, {
+    equipoPara: process.env.TEAM_NOTIFY_EMAIL || 'proveedores@lavlujlogistics.com',
+    equipo: equipo.map((n) => ({ id: n.id, mensaje: n.mensaje, creadoEn: n.creado_en })),
+    proveedores: proveedores.map((n) => ({ id: n.id, mensaje: n.mensaje, tipo: n.tipo, email: n.email, creadoEn: n.creado_en })),
+  });
+});
+
 // Registro del resultado del envío por correo (lo usa el proceso que envía los correos).
 app.post('/api/marknotificationemail', (req, res) => {
   const { notificationId, estado } = req.body || {};
