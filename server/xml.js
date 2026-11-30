@@ -70,12 +70,16 @@ function parseCfdi(xmlText) {
     }
     tipo = 'complemento_pago';
   }
-  // Carta porte: CFDI de traslado/ingreso con complemento CartaPorte.
-  if (/<(?:[A-Za-z0-9_]+:)?CartaPorte\b/i.test(xml)) tipo = 'carta_porte';
+  // Carta porte: SOLO el CFDI de traslado (TipoDeComprobante T) con
+  // complemento CartaPorte es una carta porte. Una FACTURA (ingreso, I) que
+  // trae complemento CartaPorte sigue siendo factura — así facturan los
+  // transportistas — y solo se marca conCartaPorte para mostrarlo.
+  const conCartaPorte = /<(?:[A-Za-z0-9_]+:)?CartaPorte\b/i.test(xml);
+  if (letraTipo === 'T' && conCartaPorte) tipo = 'carta_porte';
 
   if (Number.isNaN(monto)) return { ok: false, error: 'El CFDI no trae Total legible' };
 
-  return { ok: true, datos: { folio, uuid, monto, moneda, fecha, tipo, rfcEmisor } };
+  return { ok: true, datos: { folio, uuid, monto, moneda, fecha, tipo, rfcEmisor, conCartaPorte } };
 }
 
 const money = (n, moneda) => `${moneda || 'MXN'} $${Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
