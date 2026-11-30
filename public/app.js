@@ -322,10 +322,20 @@ window.releerXml = async (id) => {
   catch (err) { detalleError(err.message); }
 };
 
+window.cambiarCorreo = async (id, actual) => {
+  const nuevo = prompt(`Correo actual: ${actual}\nEscribe el correo nuevo del proveedor:`);
+  if (!nuevo) return;
+  try {
+    const r = await api('updateprovideremail', { proveedorId: id, email: nuevo });
+    alert(`Correo actualizado: ${r.anterior} → ${r.proveedor.email}\nEl proveedor ya puede entrar con el correo nuevo (su contraseña no cambia).`);
+    await cargarProveedores();
+  } catch (err) { alert(err.message); }
+};
+
 async function cargarProveedores() {
   const d = await api('listproviders');
-  $('#tabla-proveedores').innerHTML = `<tr><th>#</th><th>Razón social</th><th>RFC</th><th>Correo</th><th>Contacto</th><th>Teléfono</th><th>Banco</th><th>CLABE</th></tr>` +
-    d.proveedores.map((p) => `<tr><td>${p.id}</td><td>${p.razonSocial}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.contacto || '—'}</td><td>${p.telefono || '—'}</td><td>${p.banco || '—'}</td><td>${p.clabe || '—'}</td></tr>`).join('');
+  $('#tabla-proveedores').innerHTML = `<tr><th>#</th><th>Razón social</th><th>RFC</th><th>Correo</th><th>Contacto</th><th>Teléfono</th><th>Banco</th><th>CLABE</th><th>Acciones</th></tr>` +
+    d.proveedores.map((p) => `<tr><td>${p.id}</td><td>${p.razonSocial}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.contacto || '—'}</td><td>${p.telefono || '—'}</td><td>${p.banco || '—'}</td><td>${p.clabe || '—'}</td><td><button class="btn chico" onclick="cambiarCorreo(${p.id}, '${p.email}')">Cambiar correo</button></td></tr>`).join('');
   $('#eq-proveedores .vacio').hidden = d.proveedores.length > 0;
 }
 
