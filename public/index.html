@@ -202,6 +202,7 @@
       <button class="tab-main activa" data-vista="eq-cotejo">Bandeja de cotejo</button>
       <button class="tab-main" data-vista="eq-proveedores">Proveedores</button>
       <button class="tab-main" data-vista="eq-avisos">Avisos de subidas <span id="badge-avisos-eq" class="badge rojo" hidden>0</span></button>
+      <button class="tab-main" data-vista="eq-relacion">Relación</button>
     </nav>
 
     <div id="eq-cotejo" class="vista-main">
@@ -230,6 +231,17 @@
       <button class="btn chico" id="btn-marcar-leidos-eq">Marcar todos como leídos</button>
       <ul id="lista-avisos-eq" class="avisos"></ul>
       <p class="vacio" hidden>Sin avisos.</p>
+    </div>
+
+    <div id="eq-relacion" class="vista-main" hidden>
+      <div id="relacion-resumen" class="resumen"></div>
+      <h3>Por vencer (pago en 7 días o menos, y vencidas)</h3>
+      <div class="tabla-wrap"><table id="tabla-por-vencer"></table></div>
+      <p class="vacio" id="sin-por-vencer" hidden>Nada por vencer en los próximos 7 días.</p>
+      <h3>Relación completa</h3>
+      <button class="btn chico" id="btn-exportar-csv" type="button">Exportar a CSV (Excel)</button>
+      <div class="tabla-wrap"><table id="tabla-relacion"></table></div>
+      <p class="vacio" hidden>Sin documentos.</p>
     </div>
   </main>
 </section>
