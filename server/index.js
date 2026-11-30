@@ -268,6 +268,43 @@ app.post('/api/uploaddocument', requiereSesion('proveedor'), (req, res) => {
   ok(res, { documento: documentoPublico(doc) });
 });
 
+// El proveedor corrige los datos capturados de SU documento mientras sigue
+// 'en_proceso' (p. ej. el folio o el tipo) y el XML se vuelve a validar.
+app.post('/api/editdocument', requiereSesion('proveedor'), (req, res) => {
+  const b = req.body || {};
+  const doc = db.prepare('SELECT * FROM documentos WHERE id = ?').get(b.id || -1);
+  if (!doc || doc.proveedor_id !== req.sesion.refId) return falla(res, 'Documento no encontrado', 404);
+  if (doc.estatus !== 'en_proceso') return falla(res, 'Solo puedes corregir un documento que sigue en proceso (aún no cotejado)');
+  const tipo = b.tipo !== undefined ? b.tipo : doc.tipo;
+  if (!TIPOS.includes(tipo)) return falla(res, 'Tipo de documento inválido');
+  const fecha = b.fecha !== undefined ? b.fecha : doc.fecha;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return falla(res, 'Fecha inválida (AAAA-MM-DD)');
+  const monto = b.monto !== undefined ? Number(b.monto) : doc.monto;
+  if (!(monto > 0)) return falla(res, 'El monto debe ser mayor a cero');
+  const moneda = b.moneda !== undefined ? b.moneda : doc.moneda;
+  if (!['MXN', 'USD'].includes(moneda)) return falla(res, 'Moneda inválida');
+  db.prepare(`UPDATE documentos SET tipo = ?, folio = ?, fecha = ?, monto = ?, moneda = ?, referencia = ?, notas = ?,
+              actualizado_en = datetime('now') WHERE id = ?`)
+    .run(tipo,
+      b.folio !== undefined ? String(b.folio).slice(0, 40) : doc.folio,
+      fecha, monto, moneda,
+      b.referencia !== undefined ? String(b.referencia).slice(0, 120) : doc.referencia,
+      b.notas !== undefined ? String(b.notas).slice(0, 500) : doc.notas,
+      doc.id);
+  // Re-validación: si el documento trae XML, se vuelve a leer y comparar
+  // contra los datos ya corregidos.
+  let actualizado = db.prepare('SELECT * FROM documentos WHERE id = ?').get(doc.id);
+  const arch = db.prepare(`SELECT * FROM archivos WHERE documento_id = ? AND clase = 'xml' ORDER BY id LIMIT 1`).get(doc.id);
+  if (arch) {
+    try {
+      const xmlText = fs.readFileSync(path.join(UPLOAD_DIR, arch.ruta), 'utf8');
+      procesarXml(actualizado, xmlText);
+      actualizado = db.prepare('SELECT * FROM documentos WHERE id = ?').get(doc.id);
+    } catch { /* sin XML legible: se quedan los datos corregidos */ }
+  }
+  ok(res, { documento: documentoPublico(actualizado) });
+});
+
 app.post('/api/listmydocuments', requiereSesion('proveedor'), (req, res) => {
   const rows = db.prepare('SELECT * FROM documentos WHERE proveedor_id = ? ORDER BY id DESC').all(req.sesion.refId);
   const noLeidos = db.prepare('SELECT COUNT(*) AS n FROM notificaciones_proveedor WHERE proveedor_id = ? AND leida = 0').get(req.sesion.refId).n;
