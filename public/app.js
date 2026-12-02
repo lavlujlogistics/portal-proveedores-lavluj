@@ -340,6 +340,21 @@ async function cargarProveedores() {
   $('#eq-proveedores .vacio').hidden = d.proveedores.length > 0;
 }
 
+// ---------- usuarios del equipo ----------
+$('#form-nuevo-usuario').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  mostrarError(form, '');
+  $('.exito', form).hidden = true;
+  try {
+    const d = await api('addteamuser', formData(form));
+    const exito = $('.exito', form);
+    exito.textContent = `Usuario creado: ${d.usuario.nombre} (${d.usuario.email}). Ya puede entrar con su correo y contraseña.`;
+    exito.hidden = false;
+    form.reset();
+  } catch (err) { mostrarError(form, err.message); }
+});
+
 // ---------- relación y vencimientos (equipo) ----------
 function diasPara(fechaPago) {
   if (!fechaPago) return null;
