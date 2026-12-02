@@ -203,6 +203,7 @@
       <button class="tab-main" data-vista="eq-proveedores">Proveedores</button>
       <button class="tab-main" data-vista="eq-avisos">Avisos de subidas <span id="badge-avisos-eq" class="badge rojo" hidden>0</span></button>
       <button class="tab-main" data-vista="eq-relacion">Relación</button>
+      <button class="tab-main" data-vista="eq-usuarios">Usuarios del equipo</button>
     </nav>
 
     <div id="eq-cotejo" class="vista-main">
@@ -242,6 +243,20 @@
       <button class="btn chico" id="btn-exportar-csv" type="button">Exportar a CSV (Excel)</button>
       <div class="tabla-wrap"><table id="tabla-relacion"></table></div>
       <p class="vacio" hidden>Sin documentos.</p>
+    </div>
+
+    <div id="eq-usuarios" class="vista-main" hidden>
+      <form id="form-nuevo-usuario" class="form ancho">
+        <h3>Agregar usuario del equipo</h3>
+        <p class="ayuda">La nueva cuenta entra con su correo y contraseña y tiene los mismos permisos del equipo Lavluj (cotejar, programar pagos, cambiar correos de proveedores).</p>
+        <label>Nombre <span class="req" aria-hidden="true">*</span> <input name="nombre" required maxlength="120"></label>
+        <label>Correo <span class="req" aria-hidden="true">*</span> <input type="email" name="email" required></label>
+        <label>Contraseña (mín. 6) <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required minlength="6"></label>
+        <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
+        <button class="btn primario" type="submit">Crear usuario</button>
+        <p class="exito" hidden></p>
+        <p class="error" hidden></p>
+      </form>
     </div>
   </main>
 </section>
