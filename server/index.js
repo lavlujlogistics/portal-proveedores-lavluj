@@ -4,7 +4,7 @@
  *
  * API JSON que replica, una por una, las acciones del Space de Muse
  * `portal-de-proveedores-lavluj-prueba` (ver docs/SPACE-ORIGINAL.md):
- *   teamstatus, registerteamuser, loginlavluj, registerprovider,
+ *   teamstatus, registerteamuser, loginlavluj, addteamuser, registerprovider,
  *   loginprovider, logout, me, updateproviderprofile, uploaddocument,
  *   listmydocuments, listalldocuments, listproviders, reviewdocument,
  *   schedulepayment, markpaid, reparsedocumentxml, getdocumentfileurl,
@@ -137,6 +137,28 @@ app.post('/api/registerteamuser', async (req, res) => {
     const info = db.prepare('INSERT INTO equipo (nombre, email, password_hash) VALUES (?, ?, ?)').run(nombre, email, hash);
     const token = nuevaSesion('equipo', info.lastInsertRowid);
     ok(res, { token, usuario: { id: info.lastInsertRowid, nombre, email } });
+  } catch (e) {
+    falla(res, 'Ese correo ya está registrado');
+  }
+});
+
+// Un usuario del equipo ya autenticado puede crear cuentas adicionales
+// del equipo (mismos permisos). El registro abierto (registerteamuser)
+// sigue cerrado tras la primera cuenta.
+app.post('/api/addteamuser', requiereSesion('equipo'), async (req, res) => {
+  const { nombre = '', email, password } = req.body || {};
+  const nombreOk = String(nombre || '').trim();
+  const correo = String(email || '').trim().toLowerCase();
+  if (!nombreOk) return falla(res, 'El nombre es requerido');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return falla(res, 'El correo no es válido');
+  if (!password || password.length < 6) return falla(res, 'Contraseña (mín. 6) requerida');
+  const usadoEq = db.prepare('SELECT id FROM equipo WHERE LOWER(email) = ?').get(correo);
+  const usadoProv = db.prepare('SELECT id FROM proveedores WHERE LOWER(email) = ?').get(correo);
+  if (usadoEq || usadoProv) return falla(res, 'Ese correo ya está registrado en otra cuenta');
+  const hash = await bcrypt.hash(password, 10);
+  try {
+    const info = db.prepare('INSERT INTO equipo (nombre, email, password_hash) VALUES (?, ?, ?)').run(nombreOk, correo, hash);
+    ok(res, { usuario: { id: info.lastInsertRowid, nombre: nombreOk, email: correo } });
   } catch (e) {
     falla(res, 'Ese correo ya está registrado');
   }
