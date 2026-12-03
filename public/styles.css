@@ -101,3 +101,7 @@ tbody tr:hover { background: #f7fafc; }
 .acciones-doc input { padding: 8px; border: 1px solid var(--borde); border-radius: 8px; }
 
 .req { color: #b91c1c; font-weight: 700; }
+
+.gps-box { border: 2px solid #2563eb !important; background: rgba(37, 99, 235, .06); }
+.gps-box legend { font-weight: 700; color: #1d4ed8; }
+.gps-box input[type="file"] { margin-top: 6px; }
