@@ -162,11 +162,16 @@
         <label>Referencia (embarque, orden…) <input name="referencia" maxlength="120"></label>
         <label>Notas <textarea name="notas" maxlength="500" rows="2"></textarea></label>
         <fieldset>
-          <legend>Archivos (1 a 6) <span class="req" aria-hidden="true">*</span>: el PDF, el XML y los respaldos firmados de entrega</legend>
+          <legend>Archivos <span class="req" aria-hidden="true">*</span>: el PDF, el XML y los respaldos firmados de entrega</legend>
           <div id="archivos-lista"></div>
           <button type="button" class="btn chico" id="btn-agregar-archivo">+ Agregar archivo</button>
           <p class="ayuda">El XML se lee automáticamente: llena folio, UUID, monto, moneda y fecha, y se compara contra lo capturado. Un UUID ya subido antes se bloquea.</p>
           <p class="ayuda">¿Tu factura trae complemento de Carta Porte? Se clasifica como <strong>Factura</strong>: el complemento no cambia el tipo. Solo es «Carta porte» el CFDI de traslado (tipo T) sin monto de factura. Si algo quedó mal capturado, corrígelo desde «Mis documentos → Corregir datos» y se vuelve a validar.</p>
+        </fieldset>
+        <fieldset class="gps-box">
+          <legend>🛰️ Historial GPS del viaje</legend>
+          <p class="ayuda"><strong>Nuevo requisito:</strong> sube aquí el historial del GPS de la unidad, desde la carga, todo el recorrido y hasta la entrega. Puede ser el PDF o reporte que exporta tu plataforma de rastreo, una imagen, o el archivo de ruta (KML/GPX).</p>
+          <input type="file" id="archivo-gps" accept=".pdf,.png,.jpg,.jpeg,.kml,.gpx,.csv,.xlsx,.xls,.zip">
         </fieldset>
         <p class="ayuda"><span class="req">*</span> Campo obligatorio</p>
         <button class="btn primario" type="submit">Subir documento</button>
