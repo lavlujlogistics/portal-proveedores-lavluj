@@ -123,7 +123,7 @@ function filaDocumento(d, conProveedor = false, esMio = false) {
   const alertas = (d.alertas && d.alertas.length)
     ? `<div class="alerta">⚠ ${d.alertas.join('<br>⚠ ')}</div>` : '';
   const archivos = (d.archivos || []).map((a) =>
-    `<a href="/api/files/${a.id}?token=${state.token}" target="_blank" rel="noopener">${a.nombre}</a>`).join('<br>');
+    `${a.clase === 'gps' ? '🛰️ <strong>GPS:</strong> ' : ''}<a href="/api/files/${a.id}?token=${state.token}" target="_blank" rel="noopener">${a.nombre}</a>`).join('<br>');
   const notaCp = (d.xmlDatos && d.xmlDatos.conCartaPorte && d.tipo === 'factura')
     ? '<br><small>con complemento de Carta Porte</small>' : '';
   return `<tr>
@@ -181,7 +181,7 @@ $('#form-editar').addEventListener('submit', async (e) => {
 
 const CLASES_ARCHIVO = [
   ['documento', 'Documento (PDF)'], ['xml', 'XML (CFDI)'], ['respaldo_entrega', 'Respaldo de entrega'],
-  ['recibo_firmado', 'Recibo firmado'], ['otro', 'Otro'],
+  ['recibo_firmado', 'Recibo firmado'], ['gps', 'Historial GPS'], ['otro', 'Otro'],
 ];
 function agregarFilaArchivo() {
   const cont = $('#archivos-lista');
@@ -219,6 +219,11 @@ $('#form-subir').addEventListener('submit', async (e) => {
       if (!input.files.length) throw new Error('Falta elegir un archivo');
       const f = input.files[0];
       files.push({ clase: $('select', fila).value, nombre: f.name, mime: f.type || 'application/octet-stream', dataBase64: await archivoABase64(f) });
+    }
+    const gpsInput = $('#archivo-gps');
+    if (gpsInput && gpsInput.files.length) {
+      const gf = gpsInput.files[0];
+      files.push({ clase: 'gps', nombre: gf.name, mime: gf.type || 'application/octet-stream', dataBase64: await archivoABase64(gf) });
     }
     const datos = formData(form);
     datos.monto = Number(datos.monto);
