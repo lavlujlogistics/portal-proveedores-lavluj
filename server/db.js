@@ -85,7 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_doc_estatus ON documentos(estatus);
 CREATE TABLE IF NOT EXISTS archivos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   documento_id INTEGER NOT NULL REFERENCES documentos(id) ON DELETE CASCADE,
-  clase TEXT NOT NULL CHECK (clase IN ('documento','xml','respaldo_entrega','recibo_firmado','otro')),
+  clase TEXT NOT NULL CHECK (clase IN ('documento','xml','respaldo_entrega','recibo_firmado','gps','otro')),
   nombre TEXT NOT NULL,
   mime TEXT NOT NULL DEFAULT 'application/octet-stream',
   ruta TEXT NOT NULL,
@@ -114,5 +114,36 @@ CREATE TABLE IF NOT EXISTS notificaciones_equipo (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
+
+// Migración 2026-12-03: agregar la clase 'gps' (historial GPS del viaje) a la
+// tabla archivos. El CHECK no se puede alterar en SQLite: si la tabla ya
+// existía con el CHECK anterior, se reconstruye conservando los datos.
+(() => {
+  const fila = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'archivos'").get();
+  if (fila && fila.sql && !fila.sql.includes("'gps'")) {
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      db.exec(`
+      BEGIN;
+      CREATE TABLE archivos_nueva (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        documento_id INTEGER NOT NULL REFERENCES documentos(id) ON DELETE CASCADE,
+        clase TEXT NOT NULL CHECK (clase IN ('documento','xml','respaldo_entrega','recibo_firmado','gps','otro')),
+        nombre TEXT NOT NULL,
+        mime TEXT NOT NULL DEFAULT 'application/octet-stream',
+        ruta TEXT NOT NULL,
+        tamano INTEGER NOT NULL DEFAULT 0,
+        creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO archivos_nueva (id, documento_id, clase, nombre, mime, ruta, tamano, creado_en)
+        SELECT id, documento_id, clase, nombre, mime, ruta, tamano, creado_en FROM archivos;
+      DROP TABLE archivos;
+      ALTER TABLE archivos_nueva RENAME TO archivos;
+      COMMIT;`);
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+  }
+})();
 
 module.exports = { db, DATA_DIR, UPLOAD_DIR };
