@@ -29,7 +29,7 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const TIPOS = ['factura', 'carta_porte', 'nota_credito', 'complemento_pago'];
-const CLASES = ['documento', 'xml', 'respaldo_entrega', 'recibo_firmado', 'otro'];
+const CLASES = ['documento', 'xml', 'respaldo_entrega', 'recibo_firmado', 'gps', 'otro'];
 
 // ---------- utilidades ----------
 function nuevaSesion(rol, refId) {
@@ -235,7 +235,7 @@ app.post('/api/uploaddocument', requiereSesion('proveedor'), (req, res) => {
   if (!TIPOS.includes(tipo)) return falla(res, 'Tipo de documento inválido');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return falla(res, 'Fecha inválida (AAAA-MM-DD)');
   if (!(Number(monto) > 0)) return falla(res, 'El monto debe ser mayor a cero');
-  if (files.length < 1 || files.length > 6) return falla(res, 'Adjunta de 1 a 6 archivos');
+  if (files.length < 1 || files.length > 8) return falla(res, 'Adjunta de 1 a 8 archivos');
   for (const f of files) {
     if (!CLASES.includes(f.clase) || !f.nombre || !f.dataBase64) return falla(res, 'Archivo inválido: falta clase, nombre o contenido');
     if (f.dataBase64.length > 14_000_000) return falla(res, `El archivo ${f.nombre} excede el tamaño máximo`);
