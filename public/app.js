@@ -338,22 +338,61 @@ window.cambiarCorreo = async (id, actual) => {
   } catch (err) { alert(err.message); }
 };
 
-window.restablecerContrasena = async (id) => {
+// Confirmación dentro de la página, no confirm() nativo: la automatización
+// del navegador descarta los diálogos nativos y nunca se generaba el enlace.
+let restablecimientoProveedorId = null;
+
+function cerrarRestablecimiento() {
+  restablecimientoProveedorId = null;
+  $('#restablecimiento-enlace').value = '';
+  $('#restablecimiento-confirmacion').hidden = true;
+  $('#restablecimiento-resultado').hidden = true;
+  $('#restablecimiento-error').hidden = true;
+  $('#restablecimiento-exito').hidden = true;
+  $('#restablecimiento-panel').hidden = true;
+}
+
+window.restablecerContrasena = (id) => {
   const p = (window._proveedores || []).find((x) => x.id === id);
   if (!p) return;
-  if (!confirm(`¿Generar un enlace de restablecimiento para ${p.razonSocial} (${p.email})?
+  restablecimientoProveedorId = id;
+  $('#restablecimiento-texto').textContent = `¿Generar un enlace de restablecimiento para ${p.razonSocial} (${p.email})?`;
+  $('#restablecimiento-enlace').value = '';
+  $('#restablecimiento-confirmacion').hidden = false;
+  $('#restablecimiento-resultado').hidden = true;
+  $('#restablecimiento-error').hidden = true;
+  $('#restablecimiento-exito').hidden = true;
+  $('#btn-confirmar-restablecimiento').disabled = false;
+  $('#restablecimiento-panel').hidden = false;
+  $('#restablecimiento-panel').scrollIntoView({ behavior: 'smooth' });
+  $('#btn-confirmar-restablecimiento').focus();
+};
 
-Vence en 60 minutos, sirve una sola vez y cualquier enlace anterior sin usar quedará inválido. Su contraseña actual no cambia hasta que use el enlace.`)) return;
+$('#btn-cancelar-restablecimiento').addEventListener('click', cerrarRestablecimiento);
+
+$('#btn-confirmar-restablecimiento').addEventListener('click', async () => {
+  if (restablecimientoProveedorId === null) return;
+  const id = restablecimientoProveedorId;
+  const boton = $('#btn-confirmar-restablecimiento');
+  boton.disabled = true;
+  $('#restablecimiento-error').hidden = true;
   try {
     const r = await api('generateproviderresetlink', { proveedorId: id });
+    restablecimientoProveedorId = null;
     $('#restablecimiento-texto').textContent = `Para ${r.proveedor.razonSocial} (${r.proveedor.email}). Vence: ${new Date(r.venceEn).toLocaleString('es-MX')}.`;
     $('#restablecimiento-enlace').value = `${location.origin}${r.enlaceRuta}`;
+    $('#restablecimiento-confirmacion').hidden = true;
+    $('#restablecimiento-resultado').hidden = false;
     $('#restablecimiento-exito').hidden = true;
     $('#restablecimiento-panel').hidden = false;
     $('#restablecimiento-panel').scrollIntoView({ behavior: 'smooth' });
     $('#restablecimiento-enlace').select();
-  } catch (err) { alert(err.message); }
-};
+  } catch (err) {
+    const error = $('#restablecimiento-error');
+    error.textContent = err.message;
+    error.hidden = false;
+  } finally { boton.disabled = false; }
+});
 
 $('#btn-copiar-restablecimiento').addEventListener('click', async () => {
   const input = $('#restablecimiento-enlace');
@@ -362,10 +401,7 @@ $('#btn-copiar-restablecimiento').addEventListener('click', async () => {
   catch { document.execCommand('copy'); }
   $('#restablecimiento-exito').hidden = false;
 });
-$('#btn-cerrar-restablecimiento').addEventListener('click', () => {
-  $('#restablecimiento-enlace').value = '';
-  $('#restablecimiento-panel').hidden = true;
-});
+$('#btn-cerrar-restablecimiento').addEventListener('click', cerrarRestablecimiento);
 
 async function cargarProveedores() {
   const d = await api('listproviders');
