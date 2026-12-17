@@ -25,7 +25,13 @@ const { iniciarTrabajador } = require('./mailer');
 
 const app = express();
 app.use(express.json({ limit: '30mb' }));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// HTML/JS/CSS sin caché: un app.js viejo guardado en el teléfono no debe
+// romper un flujo nuevo (el portal es chico; el costo es mínimo).
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+  setHeaders(res, ruta) {
+    if (/\.(html|js|css)$/.test(ruta)) res.setHeader('Cache-Control', 'no-store');
+  },
+}));
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const TIPOS = ['factura', 'carta_porte', 'nota_credito', 'complemento_pago'];
@@ -429,7 +435,10 @@ app.post('/api/generateproviderresetlink', requiereSesion('equipo'), (req, res) 
       .run(p.id, hashTokenRestablecimiento(token), req.sesion.refId, ahora, vence);
   });
   ok(res, {
-    enlaceRuta: `/#restablecer=${token}`,
+    // Ruta propia: si el portal ya estaba abierto, esto carga página nueva
+    // (y nunca estuvo en caché). El token sigue solo en el fragmento (#),
+    // que el navegador no manda al servidor ni queda en sus registros.
+    enlaceRuta: `/restablecer#restablecer=${token}`,
     venceEn: new Date(vence).toISOString(),
     proveedor: { id: p.id, razonSocial: p.razon_social, email: p.email },
   });
@@ -645,6 +654,7 @@ app.post('/api/markteamnotificationemail', (req, res) => {
 // SPA: cualquier ruta no-API devuelve la app.
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
