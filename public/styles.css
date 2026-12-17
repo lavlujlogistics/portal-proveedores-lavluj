@@ -11,6 +11,10 @@
   --fondo: #edf0f4;       /* gris azulado corporativo */
 }
 * { box-sizing: border-box; }
+/* Sin esto, un display:flex de id o clase le gana al atributo hidden del
+   navegador: el 2026-12-17 el login y el restablecimiento se veían apilados
+   (100vh cada uno) y en teléfono solo se veía el login. */
+[hidden] { display: none !important; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--fondo); color: #202124; }
 
 /* ===== Acceso ===== */
