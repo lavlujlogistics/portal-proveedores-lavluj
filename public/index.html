@@ -256,14 +256,24 @@
       <div id="restablecimiento-panel" hidden>
         <h3>Enlace de restablecimiento de contraseña</h3>
         <p id="restablecimiento-texto"></p>
-        <div class="form">
-          <label>Enlace de un solo uso <input id="restablecimiento-enlace" readonly></label>
-          <p class="ayuda">Cópialo y mándalo solo al correo registrado del proveedor, desde administracion@lavlujlogistics.com. Vence en 60 minutos, sirve una sola vez y su contraseña actual no cambia hasta que él use el enlace y ponga la nueva.</p>
+        <div id="restablecimiento-confirmacion" hidden>
+          <p class="ayuda">El enlace vence en 60 minutos, sirve una sola vez y cualquier enlace anterior sin usar quedará inválido. Su contraseña actual no cambia hasta que use el enlace.</p>
+          <div class="acciones-doc">
+            <button type="button" class="btn chico primario" id="btn-confirmar-restablecimiento">Confirmar y generar enlace</button>
+            <button type="button" class="btn chico" id="btn-cancelar-restablecimiento">Cancelar</button>
+          </div>
         </div>
-        <div class="acciones-doc">
-          <button type="button" class="btn chico primario" id="btn-copiar-restablecimiento">Copiar enlace</button>
-          <button type="button" class="btn chico" id="btn-cerrar-restablecimiento">Cerrar</button>
+        <div id="restablecimiento-resultado" hidden>
+          <div class="form">
+            <label>Enlace de un solo uso <input id="restablecimiento-enlace" readonly></label>
+            <p class="ayuda">Cópialo y mándalo solo al correo registrado del proveedor, desde administracion@lavlujlogistics.com. Vence en 60 minutos, sirve una sola vez y su contraseña actual no cambia hasta que él use el enlace y ponga la nueva.</p>
+          </div>
+          <div class="acciones-doc">
+            <button type="button" class="btn chico primario" id="btn-copiar-restablecimiento">Copiar enlace</button>
+            <button type="button" class="btn chico" id="btn-cerrar-restablecimiento">Cerrar</button>
+          </div>
         </div>
+        <p class="error" id="restablecimiento-error" hidden></p>
         <p class="exito" id="restablecimiento-exito" hidden>Enlace copiado.</p>
       </div>
     </div>
