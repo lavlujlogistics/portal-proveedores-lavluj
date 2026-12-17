@@ -83,9 +83,11 @@ function entrar(token) {
 }
 
 async function cargarSesion() {
+  if (vistaRestablecerActiva) return; // el enlace de restablecimiento manda
   if (!state.token) { $('#vista-acceso').hidden = false; $('#vista-portal').hidden = true; revisarEquipo(); return; }
   try {
     const d = await api('me');
+    if (vistaRestablecerActiva) return; // llegó el enlace mientras cargaba
     state.rol = d.rol;
     state.proveedor = d.proveedor || null;
     state.usuario = d.usuario || null;
@@ -501,15 +503,31 @@ $('#btn-marcar-leidos-eq').addEventListener('click', async () => { await api('ma
 // El token viene en el fragmento (#) de la dirección: no se manda al servidor
 // al abrir la página y solo viaja en el cuerpo al guardar la contraseña nueva.
 let tokenRestablecimiento = '';
+let vistaRestablecerActiva = false;
 function revisarEnlaceRestablecimiento() {
-  const m = location.hash.match(/^#restablecer=([A-Za-z0-9_-]{43})$/);
-  if (!m) return false;
-  tokenRestablecimiento = m[1];
+  // Tolerante a lo que un cliente de correo le pegue o codifique al fragmento,
+  // sin aflojar el token: 43 caracteres base64url exactos, ni uno más.
+  let fragmento = location.hash || '';
+  try { fragmento = decodeURIComponent(fragmento); } catch { /* se usa tal cual */ }
+  const m = fragmento.match(/[#&]restablecer=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/);
+  const esRuta = /^\/restablecer\/?$/.test(location.pathname);
+  if (!m && !esRuta) return false;
+  vistaRestablecerActiva = true;
+  tokenRestablecimiento = m ? m[1] : '';
   $('#vista-acceso').hidden = true;
   $('#vista-portal').hidden = true;
   $('#vista-restablecer').hidden = false;
+  const form = $('#form-restablecer');
+  $$('input, button[type="submit"]', form).forEach((el) => { el.disabled = !m; });
+  // Si el correo recortó el enlace, se dice aquí; nunca se cae en el login.
+  mostrarError(form, m ? '' : 'El enlace llegó incompleto. Pide uno nuevo al equipo Lavluj.');
   return true;
 }
+// El portal puede ya estar abierto en el teléfono: tocar el enlace del correo
+// a veces solo cambia el fragmento (o restaura la página de la caché) sin
+// recargar, y antes eso dejaba el login en pantalla.
+window.addEventListener('hashchange', revisarEnlaceRestablecimiento);
+window.addEventListener('pageshow', revisarEnlaceRestablecimiento);
 
 $('#form-restablecer').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -527,7 +545,7 @@ $('#form-restablecer').addEventListener('submit', async (e) => {
     if (!d.ok) throw new Error(d.error || 'Error desconocido');
     tokenRestablecimiento = '';
     state.token = ''; localStorage.removeItem('portal_token');
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', '/');
     form.reset();
     $$('input, button[type="submit"]', form).forEach((el) => { el.disabled = true; });
     const exito = $('.exito', form);
