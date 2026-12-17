@@ -55,6 +55,27 @@ function requiereSesion(rol) {
   };
 }
 
+// El correo de acceso del proveedor no distingue mayúsculas ni espacios.
+function normalizarCorreo(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+// Transacción síncrona de SQLite (compatible con better-sqlite3 y node:sqlite).
+function enTransaccion(fn) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const resultado = fn();
+    db.exec('COMMIT');
+    return resultado;
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch { /* ya sin transacción abierta */ }
+    throw e;
+  }
+}
+
+// Del enlace de restablecimiento solo se guarda y se busca su SHA-256.
+const hashTokenRestablecimiento = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
 const ok = (res, data) => res.json({ ok: true, ...data });
 const falla = (res, error, status = 400) => res.status(status).json({ ok: false, error });
 
@@ -175,14 +196,20 @@ app.post('/api/loginlavluj', async (req, res) => {
 // ---------- proveedores: registro y sesión ----------
 app.post('/api/registerprovider', async (req, res) => {
   const { razonSocial, rfc, email, password, contacto = '', telefono = '', banco = '', clabe = '' } = req.body || {};
-  if (!razonSocial || !rfc || !email || !password || password.length < 6) {
+  const correo = normalizarCorreo(email);
+  if (!razonSocial || !rfc || !correo || typeof password !== 'string' || password.length < 6) {
     return falla(res, 'Razón social, RFC, correo y contraseña (mín. 6) son requeridos');
   }
   const hash = await bcrypt.hash(password, 10);
+  // Sin duplicados por mayúsculas o espacios, también contra cuentas viejas
+  // que hayan quedado guardadas con otra capitalización.
+  if (db.prepare('SELECT id FROM proveedores WHERE LOWER(TRIM(email)) = ?').get(correo)) {
+    return falla(res, 'Ese correo ya está registrado');
+  }
   try {
     const info = db.prepare(`INSERT INTO proveedores (razon_social, rfc, email, password_hash, contacto, telefono, banco, clabe)
                              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(razonSocial, rfc.toUpperCase(), email, hash, contacto, telefono, banco, clabe);
+      .run(razonSocial, rfc.toUpperCase(), correo, hash, contacto, telefono, banco, clabe);
     const token = nuevaSesion('proveedor', info.lastInsertRowid);
     const p = db.prepare('SELECT * FROM proveedores WHERE id = ?').get(info.lastInsertRowid);
     ok(res, { token, proveedor: proveedorPublico(p) });
@@ -193,8 +220,18 @@ app.post('/api/registerprovider', async (req, res) => {
 
 app.post('/api/loginprovider', async (req, res) => {
   const { email, password } = req.body || {};
-  const p = db.prepare('SELECT * FROM proveedores WHERE email = ?').get(email || '');
-  if (!p || !(await bcrypt.compare(password || '', p.password_hash))) return falla(res, 'Correo o contraseña incorrectos', 401);
+  const correo = normalizarCorreo(email);
+  // Cuentas existentes con mayúsculas siguen entrando. Si de antes hubiera
+  // más de una con el mismo correo normalizado, manda la contraseña correcta.
+  const candidatos = db.prepare('SELECT * FROM proveedores WHERE LOWER(TRIM(email)) = ? ORDER BY id').all(correo);
+  let p = null;
+  for (const candidato of candidatos) {
+    if (await bcrypt.compare(typeof password === 'string' ? password : '', candidato.password_hash)) {
+      p = candidato;
+      break;
+    }
+  }
+  if (!p) return falla(res, 'Correo o contraseña incorrectos', 401);
   const token = nuevaSesion('proveedor', p.id);
   ok(res, { token, proveedor: proveedorPublico(p) });
 });
@@ -365,6 +402,74 @@ app.post('/api/updateprovideremail', requiereSesion('equipo'), (req, res) => {
   db.prepare('UPDATE proveedores SET email = ? WHERE id = ?').run(nuevo, p.id);
   const actualizado = db.prepare('SELECT * FROM proveedores WHERE id = ?').get(p.id);
   ok(res, { proveedor: proveedorPublico(actualizado), anterior: p.email });
+});
+
+// ---------- restablecimiento de contraseña de proveedor ----------
+// Solo el equipo autenticado genera el enlace. Como el portal no tiene SMTP,
+// el enlace se muestra únicamente a quien lo genera, para copiarlo y enviarlo
+// desde administracion@ al correo registrado. El token viaja en el fragmento
+// (#) de la dirección, que el navegador no manda al servidor ni a sus logs,
+// y en la base solo queda su SHA-256. Nadie pide, ve ni comparte contraseñas:
+// el proveedor pone la suya.
+app.post('/api/generateproviderresetlink', requiereSesion('equipo'), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { proveedorId } = req.body || {};
+  const p = db.prepare('SELECT * FROM proveedores WHERE id = ?').get(proveedorId || -1);
+  if (!p) return falla(res, 'Proveedor no encontrado', 404);
+  const token = crypto.randomBytes(32).toString('base64url');
+  const ahora = Date.now();
+  const vence = ahora + 60 * 60 * 1000;
+  enTransaccion(() => {
+    // Solo el enlace más nuevo sirve: los anteriores sin usar quedan inválidos.
+    db.prepare(`UPDATE restablecimientos_proveedor SET invalidado_en_ms = ?
+                WHERE proveedor_id = ? AND usado_en_ms IS NULL AND invalidado_en_ms IS NULL`)
+      .run(ahora, p.id);
+    db.prepare(`INSERT INTO restablecimientos_proveedor (proveedor_id, token_hash, creado_por, creado_en_ms, vence_en_ms)
+                VALUES (?, ?, ?, ?, ?)`)
+      .run(p.id, hashTokenRestablecimiento(token), req.sesion.refId, ahora, vence);
+  });
+  ok(res, {
+    enlaceRuta: `/#restablecer=${token}`,
+    venceEn: new Date(vence).toISOString(),
+    proveedor: { id: p.id, razonSocial: p.razon_social, email: p.email },
+  });
+});
+
+// Uso del enlace: un solo uso, con vencimiento, y consumo atómico dentro de
+// una transacción. El error es el mismo para enlace inexistente, vencido,
+// usado o invalidado, y no dice de qué correo o cuenta se trata.
+app.post('/api/resetproviderpassword', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { resetToken, password } = req.body || {};
+  if (typeof password !== 'string' || password.length < 6) return falla(res, 'Contraseña (mín. 6) requerida');
+  const token = typeof resetToken === 'string' ? resetToken.trim() : '';
+  const invalido = () => falla(res, 'El enlace no es válido o ya venció. Pide uno nuevo al equipo Lavluj.');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return invalido();
+  // El hash de la contraseña se calcula antes de abrir la transacción, para
+  // que revisar y consumir el enlace no deje hueco a un segundo uso.
+  const hash = await bcrypt.hash(password, 10);
+  const ahora = Date.now();
+  const consumido = enTransaccion(() => {
+    const fila = db.prepare(`SELECT id, proveedor_id FROM restablecimientos_proveedor
+                             WHERE token_hash = ? AND usado_en_ms IS NULL
+                               AND invalidado_en_ms IS NULL AND vence_en_ms > ?`)
+      .get(hashTokenRestablecimiento(token), ahora);
+    if (!fila) return false;
+    const uso = db.prepare(`UPDATE restablecimientos_proveedor SET usado_en_ms = ?
+                            WHERE id = ? AND usado_en_ms IS NULL
+                              AND invalidado_en_ms IS NULL AND vence_en_ms > ?`)
+      .run(ahora, fila.id, ahora);
+    if (Number(uso.changes) !== 1) return false;
+    db.prepare('UPDATE proveedores SET password_hash = ? WHERE id = ?').run(hash, fila.proveedor_id);
+    db.prepare(`UPDATE restablecimientos_proveedor SET invalidado_en_ms = ?
+                WHERE proveedor_id = ? AND usado_en_ms IS NULL AND invalidado_en_ms IS NULL`)
+      .run(ahora, fila.proveedor_id);
+    // Las sesiones abiertas del proveedor dejan de servir.
+    db.prepare("DELETE FROM sesiones WHERE rol = 'proveedor' AND ref_id = ?").run(fila.proveedor_id);
+    return true;
+  });
+  if (!consumido) return invalido();
+  ok(res, {});
 });
 
 app.post('/api/reviewdocument', requiereSesion('equipo'), (req, res) => {
