@@ -338,10 +338,40 @@ window.cambiarCorreo = async (id, actual) => {
   } catch (err) { alert(err.message); }
 };
 
+window.restablecerContrasena = async (id) => {
+  const p = (window._proveedores || []).find((x) => x.id === id);
+  if (!p) return;
+  if (!confirm(`¿Generar un enlace de restablecimiento para ${p.razonSocial} (${p.email})?
+
+Vence en 60 minutos, sirve una sola vez y cualquier enlace anterior sin usar quedará inválido. Su contraseña actual no cambia hasta que use el enlace.`)) return;
+  try {
+    const r = await api('generateproviderresetlink', { proveedorId: id });
+    $('#restablecimiento-texto').textContent = `Para ${r.proveedor.razonSocial} (${r.proveedor.email}). Vence: ${new Date(r.venceEn).toLocaleString('es-MX')}.`;
+    $('#restablecimiento-enlace').value = `${location.origin}${r.enlaceRuta}`;
+    $('#restablecimiento-exito').hidden = true;
+    $('#restablecimiento-panel').hidden = false;
+    $('#restablecimiento-panel').scrollIntoView({ behavior: 'smooth' });
+    $('#restablecimiento-enlace').select();
+  } catch (err) { alert(err.message); }
+};
+
+$('#btn-copiar-restablecimiento').addEventListener('click', async () => {
+  const input = $('#restablecimiento-enlace');
+  input.select();
+  try { await navigator.clipboard.writeText(input.value); }
+  catch { document.execCommand('copy'); }
+  $('#restablecimiento-exito').hidden = false;
+});
+$('#btn-cerrar-restablecimiento').addEventListener('click', () => {
+  $('#restablecimiento-enlace').value = '';
+  $('#restablecimiento-panel').hidden = true;
+});
+
 async function cargarProveedores() {
   const d = await api('listproviders');
+  window._proveedores = d.proveedores;
   $('#tabla-proveedores').innerHTML = `<tr><th>#</th><th>Razón social</th><th>RFC</th><th>Correo</th><th>Contacto</th><th>Teléfono</th><th>Banco</th><th>CLABE</th><th>Acciones</th></tr>` +
-    d.proveedores.map((p) => `<tr><td>${p.id}</td><td>${p.razonSocial}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.contacto || '—'}</td><td>${p.telefono || '—'}</td><td>${p.banco || '—'}</td><td>${p.clabe || '—'}</td><td><button class="btn chico" onclick="cambiarCorreo(${p.id}, '${p.email}')">Cambiar correo</button></td></tr>`).join('');
+    d.proveedores.map((p) => `<tr><td>${p.id}</td><td>${p.razonSocial}</td><td>${p.rfc}</td><td>${p.email}</td><td>${p.contacto || '—'}</td><td>${p.telefono || '—'}</td><td>${p.banco || '—'}</td><td>${p.clabe || '—'}</td><td><button class="btn chico" onclick="cambiarCorreo(${p.id}, '${p.email}')">Cambiar correo</button> <button class="btn chico" onclick="restablecerContrasena(${p.id})">Restablecer contraseña</button></td></tr>`).join('');
   $('#eq-proveedores .vacio').hidden = d.proveedores.length > 0;
 }
 
@@ -431,6 +461,47 @@ async function cargarAvisosEquipo() {
 }
 $('#btn-marcar-leidos-eq').addEventListener('click', async () => { await api('markteamnotificationsread'); cargarAvisosEquipo(); });
 
+// ---------- restablecer contraseña (enlace de un solo uso) ----------
+// El token viene en el fragmento (#) de la dirección: no se manda al servidor
+// al abrir la página y solo viaja en el cuerpo al guardar la contraseña nueva.
+let tokenRestablecimiento = '';
+function revisarEnlaceRestablecimiento() {
+  const m = location.hash.match(/^#restablecer=([A-Za-z0-9_-]{43})$/);
+  if (!m) return false;
+  tokenRestablecimiento = m[1];
+  $('#vista-acceso').hidden = true;
+  $('#vista-portal').hidden = true;
+  $('#vista-restablecer').hidden = false;
+  return true;
+}
+
+$('#form-restablecer').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  mostrarError(form, '');
+  const datos = formData(form);
+  if (datos.password !== datos.confirmacion) { mostrarError(form, 'Las contraseñas no coinciden'); return; }
+  try {
+    const r = await fetch('/api/resetproviderpassword', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resetToken: tokenRestablecimiento, password: datos.password }),
+    });
+    const d = await r.json().catch(() => ({ ok: false, error: 'Respuesta inválida del servidor' }));
+    if (!d.ok) throw new Error(d.error || 'Error desconocido');
+    tokenRestablecimiento = '';
+    state.token = ''; localStorage.removeItem('portal_token');
+    history.replaceState(null, '', location.pathname);
+    form.reset();
+    $$('input, button[type="submit"]', form).forEach((el) => { el.disabled = true; });
+    const exito = $('.exito', form);
+    exito.textContent = 'Contraseña actualizada. Ya puedes iniciar sesión con tu correo y tu contraseña nueva.';
+    exito.hidden = false;
+    $('#btn-ir-acceso').hidden = false;
+  } catch (err) { mostrarError(form, err.message); }
+});
+$('#btn-ir-acceso').addEventListener('click', () => location.reload());
+
 // ---------- arranque ----------
 agregarFilaArchivo();
-cargarSesion();
+if (!revisarEnlaceRestablecimiento()) cargarSesion();
