@@ -55,6 +55,21 @@ CREATE TABLE IF NOT EXISTS sesiones (
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Enlaces de restablecimiento de contraseña de proveedor (2026-12-17).
+-- Solo se guarda el SHA-256 del token, nunca el token en claro. Un solo uso,
+-- vencimiento corto y marcas de uso/invalidación en milisegundos (sin zonas).
+CREATE TABLE IF NOT EXISTS restablecimientos_proveedor (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  proveedor_id INTEGER NOT NULL REFERENCES proveedores(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  creado_por INTEGER REFERENCES equipo(id),
+  creado_en_ms INTEGER NOT NULL,
+  vence_en_ms INTEGER NOT NULL,
+  usado_en_ms INTEGER,
+  invalidado_en_ms INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_restablecimiento_proveedor ON restablecimientos_proveedor(proveedor_id);
+
 CREATE TABLE IF NOT EXISTS documentos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   proveedor_id INTEGER NOT NULL REFERENCES proveedores(id),
