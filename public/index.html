@@ -81,6 +81,28 @@
   </div>
 </section>
 
+<!-- ======== Restablecer contraseña (enlace de un solo uso) ======== -->
+<section id="vista-restablecer" hidden>
+  <div class="marca-banda">
+    <img class="logo-banda" src="/lavluj-logo.jpg" alt="Lavluj">
+    <p class="marca-contacto">proveedores@lavlujlogistics.com</p>
+  </div>
+  <div class="acceso-card">
+    <h1>Restablecer contraseña</h1>
+    <p class="sub">PORTAL DE PROVEEDORES</p>
+    <p class="desc">Escribe tu contraseña nueva. Este enlace es de un solo uso y vence 60 minutos después de generado. Nadie del equipo Lavluj te va a pedir tu contraseña.</p>
+    <form id="form-restablecer" class="form">
+      <label>Contraseña nueva (mín. 6) <span class="req" aria-hidden="true">*</span> <input type="password" name="password" required minlength="6" autocomplete="new-password"></label>
+      <label>Repite la contraseña nueva <span class="req" aria-hidden="true">*</span> <input type="password" name="confirmacion" required minlength="6" autocomplete="new-password"></label>
+      <button class="btn primario" type="submit">Guardar contraseña nueva</button>
+      <p class="error" hidden></p>
+      <p class="exito" hidden></p>
+    </form>
+    <button type="button" id="btn-ir-acceso" class="btn" hidden>Ir a iniciar sesión</button>
+    <p class="pie-contacto">¿Dudas? Escríbenos a <a href="mailto:proveedores@lavlujlogistics.com">proveedores@lavlujlogistics.com</a></p>
+  </div>
+</section>
+
 <!-- ======== Portal (encabezado con logo oficial) ======== -->
 <section id="vista-portal" hidden>
   <header class="encabezado">
@@ -231,6 +253,19 @@
     <div id="eq-proveedores" class="vista-main" hidden>
       <div class="tabla-wrap"><table id="tabla-proveedores"></table></div>
       <p class="vacio" hidden>Sin proveedores registrados.</p>
+      <div id="restablecimiento-panel" hidden>
+        <h3>Enlace de restablecimiento de contraseña</h3>
+        <p id="restablecimiento-texto"></p>
+        <div class="form">
+          <label>Enlace de un solo uso <input id="restablecimiento-enlace" readonly></label>
+          <p class="ayuda">Cópialo y mándalo solo al correo registrado del proveedor, desde administracion@lavlujlogistics.com. Vence en 60 minutos, sirve una sola vez y su contraseña actual no cambia hasta que él use el enlace y ponga la nueva.</p>
+        </div>
+        <div class="acciones-doc">
+          <button type="button" class="btn chico primario" id="btn-copiar-restablecimiento">Copiar enlace</button>
+          <button type="button" class="btn chico" id="btn-cerrar-restablecimiento">Cerrar</button>
+        </div>
+        <p class="exito" id="restablecimiento-exito" hidden>Enlace copiado.</p>
+      </div>
     </div>
 
     <div id="eq-avisos" class="vista-main" hidden>
